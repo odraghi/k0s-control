@@ -1,0 +1,6 @@
+controller:
+  ingressClass: nginx
+  kind: Deployment
+  replicaCount: 2
+  service:
+    externalTrafficPolicy: Local

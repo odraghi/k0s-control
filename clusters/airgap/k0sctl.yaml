@@ -1,0 +1,152 @@
+apiVersion: k0sctl.k0sproject.io/v1beta1
+kind: Cluster
+metadata:
+  name: k0s-cluster
+  user: admin
+spec:
+  hosts:
+  - ssh:
+      address: airgapman
+      user: ubuntu
+      port: 22
+      keyPath: /home/odraghi/.ssh/id_ed25519
+    role: controller
+    uploadBinary: true
+    files:
+      - src: ./CA_lab.local.crt
+        dstDir: /etc/ssl/certs
+        perm: 0644
+      - src: ./containerd.d/cri-registry.toml
+        dstDir: /etc/k0s/containerd.d/
+        perm: 0644
+      - src: ./containerd.d/certs.d/docker.io/hosts.toml
+        dstDir: /etc/k0s/containerd.d/certs.d/docker.io/
+        perm: 0644
+      - src: ./containerd.d/certs.d/gcr.io/hosts.toml
+        dstDir: /etc/k0s/containerd.d/certs.d/gcr.io/
+        perm: 0644
+      - src: ./containerd.d/certs.d/quay.io/hosts.toml
+        dstDir: /etc/k0s/containerd.d/certs.d/quay.io/
+        perm: 0644
+      - src: ./containerd.d/certs.d/registry.k8s.io/hosts.toml
+        dstDir: /etc/k0s/containerd.d/certs.d/registry.k8s.io/
+        perm: 0644
+  - ssh:
+      address: airgapw1
+      user: ubuntu
+      port: 22
+      keyPath: /home/odraghi/.ssh/id_ed25519
+    role: worker
+    uploadBinary: true
+    files:
+      - src: /data/k0s-airgap/k0s-airgap-bundle-v1.33.4+k0s.0-amd64
+        dstDir: /var/lib/k0s/images
+        perm: 0755
+      - src: ./CA_lab.local.crt
+        dstDir: /etc/ssl/certs
+        perm: 0644
+      - src: ./containerd.d/cri-registry.toml
+        dstDir: /etc/k0s/containerd.d/
+        perm: 0644
+      - src: ./containerd.d/certs.d/docker.io/hosts.toml
+        dstDir: /etc/k0s/containerd.d/certs.d/docker.io/
+        perm: 0644
+      - src: ./containerd.d/certs.d/gcr.io/hosts.toml
+        dstDir: /etc/k0s/containerd.d/certs.d/gcr.io/
+        perm: 0644
+      - src: ./containerd.d/certs.d/quay.io/hosts.toml
+        dstDir: /etc/k0s/containerd.d/certs.d/quay.io/
+        perm: 0644
+      - src: ./containerd.d/certs.d/registry.k8s.io/hosts.toml
+        dstDir: /etc/k0s/containerd.d/certs.d/registry.k8s.io/
+        perm: 0644
+  - ssh:
+      address: airgapw2
+      user: ubuntu
+      port: 22
+      keyPath: /home/odraghi/.ssh/id_ed25519
+    role: worker
+    uploadBinary: true
+    files:
+      - src: /data/k0s-airgap/k0s-airgap-bundle-v1.33.4+k0s.0-amd64
+        dstDir: /var/lib/k0s/images
+        perm: 0755
+      - src: ./CA_lab.local.crt
+        dstDir: /etc/ssl/certs
+        perm: 0644
+      - src: ./containerd.d/cri-registry.toml
+        dstDir: /etc/k0s/containerd.d/
+        perm: 0644
+      - src: ./containerd.d/certs.d/docker.io/hosts.toml
+        dstDir: /etc/k0s/containerd.d/certs.d/docker.io/
+        perm: 0644
+      - src: ./containerd.d/certs.d/gcr.io/hosts.toml
+        dstDir: /etc/k0s/containerd.d/certs.d/gcr.io/
+        perm: 0644
+      - src: ./containerd.d/certs.d/quay.io/hosts.toml
+        dstDir: /etc/k0s/containerd.d/certs.d/quay.io/
+        perm: 0644
+      - src: ./containerd.d/certs.d/registry.k8s.io/hosts.toml
+        dstDir: /etc/k0s/containerd.d/certs.d/registry.k8s.io/
+        perm: 0644
+  k0s:
+    version: v1.33.4+k0s.0
+    config:
+      apiVersion: k0s.k0sproject.io/v1beta1
+      kind: Cluster
+      metadata:
+        name: k0s
+      spec:
+        api:
+          k0sApiPort: 9443
+          port: 6443
+        installConfig:
+          users:
+            etcdUser: etcd
+            kineUser: kube-apiserver
+            konnectivityUser: konnectivity-server
+            kubeAPIserverUser: kube-apiserver
+            kubeSchedulerUser: kube-scheduler
+        konnectivity:
+          adminPort: 8133
+          agentPort: 8132
+        network:
+          kubeProxy:
+            disabled: false
+            mode: iptables
+          kuberouter:
+            autoMTU: true
+            mtu: 0
+            peerRouterASNs: ""
+            peerRouterIPs: ""
+          podCIDR: 10.244.0.0/16
+          provider: kuberouter
+          serviceCIDR: 10.96.0.0/12
+        podSecurityPolicy:
+          defaultPolicy: 00-k0s-privileged
+        storage:
+          type: etcd
+        telemetry:
+          enabled: true
+        extensions:
+  options:
+    wait:
+      enabled: true
+    drain:
+      enabled: true
+      gracePeriod: 2m0s
+      timeout: 5m0s
+      force: true
+      ignoreDaemonSets: true
+      deleteEmptyDirData: true
+      podSelector: ""
+      skipWaitForDeleteTimeout: 0s
+    concurrency:
+      limit: 30
+      workerDisruptionPercent: 10
+      uploads: 5
+    evictTaint:
+      enabled: false
+      taint: k0sctl.k0sproject.io/evict=true
+      effect: NoExecute
+      controllerWorkers: false

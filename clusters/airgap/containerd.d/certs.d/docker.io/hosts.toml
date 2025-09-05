@@ -1,0 +1,6 @@
+server = "https://docker.io"
+
+[host."https://harbor.lab.local/v2/registry-1.docker.io"]
+  capabilities = ["pull", "resolve"]
+  ca = "/etc/ssl/certs/CA_lab.local.crt"
+  override_path = true

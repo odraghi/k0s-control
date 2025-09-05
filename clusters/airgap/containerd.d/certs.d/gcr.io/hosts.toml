@@ -1,0 +1,6 @@
+server = "https://gcr.io"
+
+[host."https://harbor.lab.local/v2/gcr.io"]
+  capabilities = ["pull", "resolve"]
+  ca = "/etc/ssl/certs/CA_lab.local.crt"
+  override_path = true

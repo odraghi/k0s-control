@@ -1,0 +1,126 @@
+apiVersion: k0sctl.k0sproject.io/v1beta1
+kind: Cluster
+metadata:
+  name: k0s-cluster
+  user: admin
+spec:
+  hosts:
+  - ssh:
+      address: airgapman
+      user: ubuntu
+      port: 22
+      keyPath: /home/odraghi/.ssh/id_ed25519
+    role: controller
+    environment:
+      HTTP_PROXY: 192.168.0.107:3128
+      HTTPS_PROXY: 192.168.0.107:3128
+      NO_PROXY: 192.168.0.0/24,172.16.0.0/24,.svc
+  - ssh:
+      address: airgapw1
+      user: ubuntu
+      port: 22
+      keyPath: /home/odraghi/.ssh/id_ed25519
+    role: worker
+    environment:
+      HTTP_PROXY: 192.168.0.107:3128
+      HTTPS_PROXY: 192.168.0.107:3128
+      NO_PROXY: 192.168.0.0/24,172.16.0.0/24,.svc
+  - ssh:
+      address: airgapw2
+      user: ubuntu
+      port: 22
+      keyPath: /home/odraghi/.ssh/id_ed25519
+    role: worker
+    environment:
+      HTTP_PROXY: 192.168.0.107:3128
+      HTTPS_PROXY: 192.168.0.107:3128
+      NO_PROXY: 192.168.0.0/24,172.16.0.0/24,.svc
+  k0s:
+    version: v1.33.4+k0s.0
+    config:
+      apiVersion: k0s.k0sproject.io/v1beta1
+      kind: Cluster
+      metadata:
+        name: k0s
+      spec:
+        api:
+          k0sApiPort: 9443
+          port: 6443
+        installConfig:
+          users:
+            etcdUser: etcd
+            kineUser: kube-apiserver
+            konnectivityUser: konnectivity-server
+            kubeAPIserverUser: kube-apiserver
+            kubeSchedulerUser: kube-scheduler
+        konnectivity:
+          adminPort: 8133
+          agentPort: 8132
+        network:
+          kubeProxy:
+            disabled: false
+            mode: iptables
+          kuberouter:
+            autoMTU: true
+            mtu: 0
+            peerRouterASNs: ""
+            peerRouterIPs: ""
+          podCIDR: 10.244.0.0/16
+          provider: kuberouter
+          serviceCIDR: 10.96.0.0/12
+        podSecurityPolicy:
+          defaultPolicy: 00-k0s-privileged
+        storage:
+          type: etcd
+        telemetry:
+          enabled: true
+        extensions:
+          helm:
+            repositories:
+              - name: metallb
+                url: https://metallb.github.io/metallb
+              - name: ingress-nginx
+                url: https://kubernetes.github.io/ingress-nginx
+            charts:
+              - name: metallb
+                namespace: metallb-system
+                chartname: metallb/metallb
+                version: "v0.15.2"
+                order: 1
+                values: |
+                  speaker:
+                    frr:
+                      enabled: false
+              - name: ingress-nginx
+                namespace: ingress-nginx
+                chartname: ingress-nginx/ingress-nginx
+                version: "4.13.1"
+                order: 2
+                values: |
+                  controller:
+                    ingressClass: nginx
+                    kind: Deployment
+                    replicaCount: 2
+                    service:
+                      externalTrafficPolicy: Local
+  options:
+    wait:
+      enabled: true
+    drain:
+      enabled: true
+      gracePeriod: 2m0s
+      timeout: 5m0s
+      force: true
+      ignoreDaemonSets: true
+      deleteEmptyDirData: true
+      podSelector: ""
+      skipWaitForDeleteTimeout: 0s
+    concurrency:
+      limit: 30
+      workerDisruptionPercent: 10
+      uploads: 5
+    evictTaint:
+      enabled: false
+      taint: k0sctl.k0sproject.io/evict=true
+      effect: NoExecute
+      controllerWorkers: false
